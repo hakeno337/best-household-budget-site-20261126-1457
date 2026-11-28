@@ -4,19 +4,35 @@ import { rupiah, persen, tanggalIndonesia } from './format.js';
 import { BULAN_CONTOH, PEMASUKAN, TOTAL_PEMASUKAN, AMPLOP, TOTAL_ANGGARAN, TOTAL_TERPAKAI, TRANSAKSI, KATEGORI_PENGELUARAN } from './data-budget.js';
 import { TAGIHAN, TOTAL_TAGIHAN } from './data-bills.js';
 import { PANDUAN } from './data-guides.js';
-import { donut, batangAnggaran, warnaKategori } from './charts.js';
+import { donut, batangAnggaran, warnaKategori, cincinPersen } from './charts.js';
 
 export const escape = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export function dashboard() {
   const sisa = TOTAL_PEMASUKAN - TOTAL_TERPAKAI;
+  const pctTerpakai = persen(TOTAL_TERPAKAI, TOTAL_PEMASUKAN);
+  const amplopPenuh = AMPLOP.filter((a) => a.terpakai >= a.anggaran).length;
   const kartu = `
-    <div class="ringkas">
-      <div class="kartu"><div class="label">Pemasukan</div><div class="angka">${rupiah(TOTAL_PEMASUKAN)}</div><div class="catatan">3 sumber penghasilan</div></div>
-      <div class="kartu"><div class="label">Terpakai</div><div class="angka merah">${rupiah(TOTAL_TERPAKAI)}</div><div class="catatan">${persen(TOTAL_TERPAKAI, TOTAL_PEMASUKAN)}% dari pemasukan</div></div>
-      <div class="kartu"><div class="label">Sisa bulan ini</div><div class="angka kunyit">${rupiah(sisa)}</div><div class="catatan">Masuk ke tabungan akhir bulan</div></div>
-      <div class="kartu"><div class="label">Dana darurat</div><div class="angka">Rp12 jt</div><div class="catatan">dari target Rp30 jt (40%)</div></div>
-    </div>`;
+  <section class="pahlawan">
+    <div class="pahlawan-atas">
+      <div class="pahlawan-teks">
+        <p class="pahlawan-label">Sisa uang bulan ini</p>
+        <p class="angka-raksasa">${rupiah(sisa)}</p>
+        <p class="pahlawan-sub">Dari pemasukan ${rupiah(TOTAL_PEMASUKAN)} — gaji masuk tanggal 25 November. Sisa ini masuk ke tabungan di akhir bulan.</p>
+      </div>
+      <div class="pahlawan-cincin">${cincinPersen(pctTerpakai, 'terpakai')}</div>
+    </div>
+    <div class="arus">
+      <div class="arus-bar"><span class="arus-terpakai" style="width:${pctTerpakai}%"></span><span class="arus-sisa" style="width:${100 - pctTerpakai}%"></span></div>
+      <div class="arus-label"><span>Terpakai <strong>${rupiah(TOTAL_TERPAKAI)}</strong></span><span>Sisa <strong>${rupiah(sisa)}</strong></span></div>
+    </div>
+    <div class="strip-ringkas">
+      <div class="sel"><p class="label">Pemasukan</p><p class="nilai">${rupiah(TOTAL_PEMASUKAN)}</p><p class="catatan">3 sumber penghasilan</p></div>
+      <div class="sel"><p class="label">Terpakai</p><p class="nilai">${rupiah(TOTAL_TERPAKAI)}</p><p class="catatan">${pctTerpakai}% dari pemasukan</p></div>
+      <div class="sel"><p class="label">Dana darurat</p><p class="nilai">Rp12 jt</p><p class="catatan">dari target Rp30 jt (40%)</p></div>
+      <div class="sel"><p class="label">Amplop terisi penuh</p><p class="nilai">${amplopPenuh} dari ${AMPLOP.length}</p><p class="catatan">tagihan, pendidikan, tabungan</p></div>
+    </div>
+  </section>`;
 
   const amplop = AMPLOP.map((a) => {
     const sisaAmplop = a.anggaran - a.terpakai;
@@ -44,7 +60,7 @@ export function dashboard() {
     <section class="kartu">
       <h2>Amplop anggaran</h2>
       ${amplop}
-      <p><a href="#/perencana">Sesuaikan dengan aturan 50/30/20 &rarr;</a></p>
+      <p><a href="#/perencana">Sesuaikan dengan aturan 50/30/20</a></p>
     </section>
     <section class="kartu">
       <h2>Pemasukan bulan ini</h2>
@@ -58,7 +74,7 @@ export function dashboard() {
         <tr><th>Tanggal</th><th>Keterangan</th><th>Kategori</th><th class="angka">Jumlah</th></tr>
         ${transaksi}
       </table></div>
-      <p><a href="#/pengeluaran">Lihat semua &amp; tambah pengeluaran &rarr;</a></p>
+      <p><a href="#/pengeluaran">Lihat semua &amp; tambah pengeluaran</a></p>
     </section>
   </div>`;
 }
@@ -101,7 +117,7 @@ export function perencana() {
       <tr class="total"><td>Total</td><td class="angka">Rp12.500.000</td><td class="angka">Rp12.500.000</td><td></td></tr>
     </table></div>
     <p>Keluarga Santoso sedikit di atas 50% untuk kebutuhan karena biaya sekolah dua anak — dan menutupnya dari keinginan, bukan dari tabungan. Tabungan tidak pernah dipotong.</p>
-    <p><a href="#/panduan/amplop">Pelajari metode amplop &rarr;</a></p>
+    <p><a href="#/panduan/amplop">Pelajari metode amplop</a></p>
   </section>`;
 }
 
@@ -112,7 +128,8 @@ export function pengeluaran(pengeluaranList) {
     warna: k.warna,
     nilai: pengeluaranList.filter((p) => p.kategori === k.nama).reduce((a, b) => a + b.jumlah, 0),
   })).filter((k) => k.nilai > 0);
-  const legenda = perKategori.map((k) => `<li><span class="titik" style="background:${k.warna}"></span>${escape(k.nama)}<span class="nilai">${rupiah(k.nilai)}</span></li>`).join('');
+  const totalKategori = perKategori.reduce((a, b) => a + b.nilai, 0);
+  const legenda = perKategori.map((k) => `<li><span class="titik" style="background:${k.warna}"></span>${escape(k.nama)} <span class="persen">(${persen(k.nilai, totalKategori)}%)</span><span class="nilai">${rupiah(k.nilai)}</span></li>`).join('');
   const opsi = KATEGORI_PENGELUARAN.map((k) => `<option>${escape(k.nama)}</option>`).join('');
   const baris = pengeluaranList.map((p, i) => `<tr>
       <td>${tanggalIndonesia(p.tanggal)}</td>
@@ -169,8 +186,8 @@ export function tabungan() {
     const bulan = Math.ceil(sisa / t.bulanan);
     const pct = persen(t.terkumpul, t.target);
     return `<div class="kartu">
-      <h3>${escape(t.nama)}</h3>
-      <p>${rupiah(t.terkumpul)} dari target ${rupiah(t.target)} — <strong>${pct}%</strong></p>
+      <div class="tujuan-head"><h3>${escape(t.nama)}</h3><span class="tujuan-pct">${pct}%</span></div>
+      <p class="tujuan-angka"><strong>${rupiah(t.terkumpul)}</strong> terkumpul dari target ${rupiah(t.target)}</p>
       <div class="bar"><span style="width:${pct}%;background:${t.warna}"></span></div>
       <p class="amplop-meta">Sisa ${rupiah(sisa)} · menabung ${rupiah(t.bulanan)}/bulan · tercapai dalam <strong>${bulan} bulan</strong></p>
       <button class="tombol kecil garis" data-isi-tujuan="${i}" type="button">Hitung dengan kalkulator di bawah</button>
@@ -226,7 +243,7 @@ export function panduanDaftar() {
   const kartu = PANDUAN.map((p) => `<article class="kartu"><a href="#/panduan/${p.slug}">
     <h3>${escape(p.judul)}</h3>
     <p>${escape(p.ringkas)}</p>
-    <p><strong>Baca panduan &rarr;</strong></p>
+    <p><strong>Baca panduan</strong></p>
   </a></article>`).join('');
   return `<h1>Panduan Keuangan Keluarga</h1>
   <p class="lede">Tiga panduan singkat yang langsung bisa dipakai: tanpa istilah rumit, dengan angka contoh dari keluarga Indonesia.</p>

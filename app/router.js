@@ -58,11 +58,14 @@ function pasangPerencana() {
     label.keinginan.textContent = String(i);
     label.tabungan.textContent = String(t);
     const bagi = (pct) => Math.round((gaji * pct) / 100);
-    hasil.innerHTML = `<p><strong>Dari penghasilan ${rupiah(gaji)} per bulan:</strong></p>
-      <p>Kebutuhan (${k}%): <span class="angka-besar">${rupiah(bagi(k))}</span></p>
-      <p>Keinginan (${i}%): <span class="angka-besar">${rupiah(bagi(i))}</span></p>
-      <p>Tabungan (${t}%): <span class="angka-besar">${rupiah(bagi(t))}</span></p>
-      <p>${t >= 20 ? 'Bagus — tabungan Anda sudah 20% atau lebih.' : 'Tabungan di bawah 20%. Coba kurangi keinginan sedikit demi sedikit sampai tabungan mencapai 20%.'}</p>`;
+    hasil.innerHTML = `<p class="hasil-judul"><strong>Dari penghasilan ${rupiah(gaji)} per bulan:</strong></p>
+      <div class="tumpuk"><span class="t-kebutuhan" style="width:${k}%"></span><span class="t-keinginan" style="width:${i}%"></span><span class="t-tabungan" style="width:${t}%"></span></div>
+      <div class="hasil-grid">
+        <div class="sel"><span class="hasil-label">Kebutuhan · ${k}%</span><span class="angka-besar">${rupiah(bagi(k))}</span></div>
+        <div class="sel"><span class="hasil-label">Keinginan · ${i}%</span><span class="angka-besar">${rupiah(bagi(i))}</span></div>
+        <div class="sel"><span class="hasil-label">Tabungan · ${t}%</span><span class="angka-besar">${rupiah(bagi(t))}</span></div>
+      </div>
+      <p class="hasil-catatan">${t >= 20 ? 'Bagus — tabungan Anda sudah 20% atau lebih.' : 'Tabungan di bawah 20%. Coba kurangi keinginan sedikit demi sedikit sampai tabungan mencapai 20%.'}</p>`;
   }
   [input, slider.kebutuhan, slider.keinginan, slider.tabungan].forEach((el) => {
     el.addEventListener('input', hitung);
